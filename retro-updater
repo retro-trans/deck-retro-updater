@@ -1,0 +1,17 @@
+#!/bin/bash
+# Launcher: runs the updater from its own venv with the official retro-trans engines.
+HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+if [ ! -x "$HERE/.venv/bin/python" ]; then
+    echo "Not set up yet. Run: \"$HERE/setup.sh\"" >&2
+    command -v zenity >/dev/null && zenity --error --text="Run setup.sh in $HERE first." 2>/dev/null
+    exit 1
+fi
+# When started from Steam (Game Mode), drop the Steam runtime's library path so the
+# system Python/Tk load their own libraries.
+if [ -n "${SYSTEM_LD_LIBRARY_PATH+x}" ]; then
+    export LD_LIBRARY_PATH="$SYSTEM_LD_LIBRARY_PATH"
+fi
+unset LD_PRELOAD_STEAM_RUNTIME
+# chdman from the official Linux build needs a few libraries SteamOS does not ship.
+export LD_LIBRARY_PATH="$HERE/engine-libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+cd "$HERE" && exec "$HERE/.venv/bin/python" -m retro_updater "$@"
