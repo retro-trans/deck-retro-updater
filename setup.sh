@@ -10,6 +10,16 @@ ARCHIVE_SHA256="4fc7fe4d20da7b3a6365a2acb65eafb86ca83d096b578a69b86a9b3881a9ae96
 URL="https://github.com/retro-trans/retro-trans-tools/releases/download/$TOOLS_TAG/$ARCHIVE"
 
 cd "$HERE"
+need() {
+    echo "ERROR: $1" >&2
+    command -v kdialog >/dev/null && kdialog --error "Deck Retro Updater setup: $1" 2>/dev/null || true
+    exit 1
+}
+command -v python3 >/dev/null || need "python3 is missing from this system."
+python3 -c 'import venv, ensurepip' 2>/dev/null || need "Python's venv module is missing (SteamOS normally includes it)."
+python3 -c 'import tkinter' 2>/dev/null || need "Python's Tk support (tkinter) is missing, so the window cannot open. On SteamOS it is normally included; on other systems install the python3-tk / tk package."
+command -v git >/dev/null || need "git is missing (needed to fetch the retro_trans library)."
+
 echo "==> Python environment"
 [ -x .venv/bin/python ] || python3 -m venv .venv
 .venv/bin/pip install -q --disable-pip-version-check \
@@ -17,6 +27,15 @@ echo "==> Python environment"
 PKG="$(.venv/bin/python -c 'import retro_trans,os;print(os.path.dirname(retro_trans.__file__))')"
 
 echo "==> Official Linux engines ($TOOLS_TAG)"
+verify_engines() {
+    [ "$(cat engine-libs/.tools-tag 2>/dev/null)" = "$TOOLS_TAG" ] || return 1
+    LD_LIBRARY_PATH="$HERE/engine-libs" .venv/bin/python -c '
+from retro_trans.linux import native_tool
+for t in ("xdelta3", "chdman"): native_tool(t)' 2>/dev/null
+}
+if verify_engines; then
+    echo "    already installed and verified"
+else
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 curl -fL --progress-bar -o "$TMP/$ARCHIVE" "$URL"
 echo "$ARCHIVE_SHA256  $TMP/$ARCHIVE" | sha256sum -c --quiet -
@@ -28,10 +47,10 @@ tar -xzf "$TMP/$ARCHIVE" -C "$TMP/x" Retro-Trans/_internal/retro_trans/resources
 rm -rf "$PKG/resources/native" engine-libs
 cp -r "$TMP/x/Retro-Trans/_internal/retro_trans/resources/native" "$PKG/resources/"
 mkdir engine-libs && cp "$TMP"/x/Retro-Trans/_internal/lib*.so.* engine-libs/
-LD_LIBRARY_PATH="$HERE/engine-libs" .venv/bin/python -c '
-from retro_trans.linux import native_tool
-for t in ("xdelta3", "chdman"): native_tool(t)
-print("    engines verified")'
+echo "$TOOLS_TAG" > engine-libs/.tools-tag
+verify_engines || need "The downloaded engines failed verification."
+echo "    engines verified"
+fi
 
 echo "==> Artwork"
 [ -f art/cover.png ] || python3 -I art/make_art.py

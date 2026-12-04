@@ -14,4 +14,11 @@ fi
 unset LD_PRELOAD_STEAM_RUNTIME
 # chdman from the official Linux build needs a few libraries SteamOS does not ship.
 export LD_LIBRARY_PATH="$HERE/engine-libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-cd "$HERE" && exec "$HERE/.venv/bin/python" -m retro_updater "$@"
+cd "$HERE" || exit 1
+if [ $# -eq 0 ] && ! "$HERE/.venv/bin/python" -c 'import tkinter; tkinter.Tk().destroy()' 2>/dev/null; then
+    MSG="Deck Retro Updater could not open its window: Python's Tk support is missing or no display is available."
+    echo "$MSG" >&2
+    command -v kdialog >/dev/null && kdialog --error "$MSG" 2>/dev/null
+    exit 1
+fi
+exec "$HERE/.venv/bin/python" -m retro_updater "$@"

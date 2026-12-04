@@ -70,6 +70,9 @@ class App:
                         command=self.save_opts).pack(side='left')
         ttk.Checkbutton(opts, text='Rename files to the new version', variable=self.v_rename,
                         command=self.save_opts).pack(side='left', padx=16)
+        self.b_app = ttk.Button(opts, text='App v{}'.format(__version__), command=self.app_update)
+        self.b_app.pack(side='right', padx=(12, 0))
+        self.app_tag = None
         self.l_work = ttk.Label(opts, foreground='#666')
         self.l_work.pack(side='right')
 
@@ -109,6 +112,7 @@ class App:
         root.protocol('WM_DELETE_WINDOW', self.on_close)
         root.after(100, self.pump)
         root.after(300, self.check)
+        root.after(500, self.check_app_update)
 
     # ----------------------------------------------------------------- plumbing
     def write(self, msg):
@@ -324,6 +328,50 @@ class App:
             self.logq(msg)
             return msg
         self.run('Adding to Steam…', job)
+
+    # ----------------------------------------------------------------- app self-update
+    def check_app_update(self):
+        from . import selfupdate as U
+        self.b_app.configure(text='Checking for app update…', state='disabled')
+
+        def work():
+            try:
+                tag, err = U.newer_version(), None
+            except Exception as exc:
+                tag, err = None, exc
+            self.events.put(('call', lambda: self.app_update_result(tag, err)))
+        threading.Thread(target=work, daemon=True).start()
+
+    def app_update_result(self, tag, err):
+        self.app_tag = tag
+        if err is not None:
+            self.b_app.configure(text='App v{} · check again'.format(__version__), state='normal')
+        elif tag:
+            self.b_app.configure(text='⬆ Update app to {}'.format(tag), state='normal')
+            self.write('A new version of Deck Retro Updater is available: {}.'.format(tag))
+        else:
+            self.b_app.configure(text='App v{} · up to date'.format(__version__), state='normal')
+
+    def app_update(self):
+        from . import selfupdate as U
+        if not self.app_tag:
+            self.check_app_update()
+            return
+        if self.busy:
+            messagebox.showinfo('Update app', 'Wait for the current operation to finish first.')
+            return
+        how = ('git pull in ' + str(U.APP_DIR)) if U.is_git_checkout() else 'download and install'
+        if not messagebox.askyesno('Update Deck Retro Updater',
+                'Update from v{} to {} ({})?\n\nThis window closes, a terminal shows the progress, '
+                'and the app opens again when it is done. Your games, settings, backups and '
+                'Steam shortcut are not changed.'.format(__version__, self.app_tag, how)):
+            return
+        try:
+            U.start_update(self.app_tag)
+        except Exception as exc:
+            messagebox.showerror('Update app', 'Could not start the update: {}'.format(exc))
+            return
+        self.root.after(300, self.root.destroy)
 
     def open_backups(self):
         d = self.work / 'backups'

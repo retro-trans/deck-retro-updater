@@ -11,19 +11,31 @@ Recognition, update routes, downloads and patch verification come from the offic
 `retro_trans` library (retro-trans-tools v0.5.24) and its Linux engines, so every file
 is matched by exact size + SHA-256 and every patched result is verified.
 
-## Run
+## Install (Desktop Mode)
 
-- App menu: **Games → Deck Retro Updater**, or `./retro-updater`
-- Game Mode: press **Add to Steam** in the app (Desktop Mode). Steam restarts once, and the
-  app then appears under Library → Non-Steam. Your existing `shortcuts.vdf` is backed up as
-  `shortcuts.vdf.before-retro-updater`.
-  Cover, wide capsule, hero banner, logo and icon (original artwork in `art/`, regenerate
-  with `python3 art/make_art.py`) are copied into Steam's `userdata/<id>/config/grid` too.
+1. Download **Install-Deck-Retro-Updater.desktop** from the
+   [latest release](https://github.com/retro-trans/deck-retro-updater/releases/latest).
+2. Double-click it in the file manager. If KDE asks, choose **Execute** / **Continue**.
+3. A terminal window shows the progress (about a minute, ~100 MB). The app opens when
+   it is done and is in the app menu under **Games → Deck Retro Updater**.
 
-First time on a fresh copy: `./setup.sh` (creates `.venv`, downloads the official
-Linux engines and checks their SHA-256, adds the menu entry).
+It installs to `~/Applications/deck-retro-updater`. Nothing needs sudo and SteamOS
+updates don't affect it. Terminal alternative:
 
-CLI: `./retro-updater --list`, `--update "Heroes"` (repeat to name several), `--check-chd`.
+```sh
+curl -fsSL https://raw.githubusercontent.com/retro-trans/deck-retro-updater/main/install.sh | bash
+```
+
+Game Mode: press **Add to Steam** in the app (Desktop Mode). Steam restarts once, and the
+app then appears under Library → Non-Steam with its artwork. Your existing `shortcuts.vdf`
+is backed up as `shortcuts.vdf.before-retro-updater`.
+The artwork is original and lives in `art/` (regenerate with `python3 art/make_art.py`).
+
+**Updating the app:** when a new release is out, the button next to the free-space info
+turns into **⬆ Update app to vX**. Press it; the window closes, a terminal shows the
+update, and the app reopens. A git checkout is updated with `git pull` instead.
+
+CLI: `retro-updater --list`, `--update "Heroes"` (repeat to name several), `--check-chd`.
 
 ## What it looks at
 

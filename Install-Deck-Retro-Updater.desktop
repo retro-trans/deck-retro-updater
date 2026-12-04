@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install Deck Retro Updater
+Comment=Download and install the latest Deck Retro Updater (retro-trans fan translation updates)
+Icon=system-software-install
+Exec=konsole --hold -e bash -c "curl -fsSL https://raw.githubusercontent.com/retro-trans/deck-retro-updater/main/install.sh | bash -s -- --launch"
+Terminal=false
+Categories=Utility;
