@@ -65,3 +65,10 @@ as it was. Interrupted staging is cleaned on next start.
   exercised on this Deck (no matching originals were present).
 
 Log: `…/retro-trans-updater/updater.log`. Settings: `~/.config/deck-retro-updater/config.json`.
+
+## License
+
+MIT — see [LICENSE](LICENSE). Covers this app's code and the artwork in `art/`.
+`setup.sh` downloads retro-trans-tools and its bundled engines (xdelta3, chdman,
+the DCP helper and their libraries) from the official release; those keep their own
+licenses and notices, which ship inside that release.
