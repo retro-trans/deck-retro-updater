@@ -9,7 +9,7 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 from pathlib import Path
 
-from . import engine as E
+from . import __version__, engine as E
 
 STATUS_TEXT = {'update': 'Update available', 'current': 'Up to date',
                'unchecked': 'Needs CHD check', 'error': 'Problem'}
@@ -28,7 +28,7 @@ class App:
         self.cancel = threading.Event()
         self.busy = False
 
-        root.title('Deck Retro Updater — retro-trans translations')
+        root.title('Deck Retro Updater {} — retro-trans translations'.format(__version__))
         root.geometry('1280x760')
         root.minsize(900, 500)
         style = ttk.Style(root)
