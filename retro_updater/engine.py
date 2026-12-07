@@ -131,7 +131,12 @@ class Game:
         if n:
             return n
         b = getattr(self.node, 'binary', None)
-        return getattr(b, 'game_name', None) or self.path.stem
+        if getattr(b, 'game_name', None):
+            return b.game_name
+        for _, part in (getattr(self.node, 'found', None) or {}).values():  # multi-file games
+            if getattr(part, 'game_name', None):
+                return part.game_name
+        return self.path.stem
 
     @property
     def installed(self):
@@ -565,7 +570,14 @@ def update_game(cfg, cat, game, progress=None, cancel=None, log=print):
             output = stage / src.name
             result = Path(C.apply_plan(src, output, game.plan, cat, cancel=cancel, progress=progress))
             _install_file(game, result, src.name, backup_dir, keep, progress, cancel, log, rename_side_effects=False)
-        else:  # dcp / multi-file solution: produce a folder, replace the disc folder
+        elif game.kind == 'folder':
+            # Multi-file solution (e.g. a PC game folder): the library writes only the
+            # changed/declared files, keeping subfolders. Put each one into the game's
+            # own folder; never replace the folder itself.
+            root = Path(game.node.root)
+            result = Path(C.apply_plan(root, stage / 'result', game.plan, cat, cancel=cancel, progress=progress))
+            _install_overlay(result, root, backup_dir, keep, progress, cancel, log)
+        else:  # Dreamcast DCP: rebuilt disc folder replaces the disc folder
             folder = src.parent
             output = stage / folder.name
             result = Path(C.apply_plan(src, output, game.plan, cat, cancel=cancel, progress=progress))
@@ -622,6 +634,49 @@ def _install_file(game, result, final_name, backup_dir, keep, progress, cancel, 
             update_esde_gamelist(game.system, os.path.relpath(old, esde_root), os.path.relpath(new, esde_root), log)
     if final.name != src.name:
         carry_over_saves(src.stem, final.stem, log)
+
+
+def _install_overlay(result, root, backup_dir, keep, progress, cancel, log):
+    """Copy every file of result into root at the same relative path.
+
+    All new files are copied and verified next to their targets first; only then are
+    the old files moved to backup_dir (same relative paths) and the new ones put in
+    place. A failure or cancel before that point leaves the game untouched.
+    """
+    root = Path(root)
+    files = sorted(f for f in result.rglob('*') if f.is_file())
+    if not files:
+        raise PatchError('The patch produced no files.')
+    rels = [f.relative_to(result) for f in files]
+    for rel in rels:
+        target = (root / rel).resolve()
+        if root.resolve() not in target.parents:
+            raise PatchError('Refusing to write outside the game folder: ' + str(rel))
+    size = sum(f.stat().st_size for f in files)
+    if shutil.disk_usage(root).free < size + SPACE_MARGIN:
+        raise PatchError('Not enough free space in {} for the {:.1f} GB update.'.format(root, size / 1024**3))
+    partials = []
+    try:
+        for f, rel in zip(files, rels):
+            dest = root / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            partial = dest.with_name('.' + dest.name + '.retro-update-partial')
+            partials.append((partial, dest, rel))
+            _copy_verified(f, partial, cancel, progress, str(rel))
+    except BaseException:
+        for partial, _, _ in partials:
+            partial.unlink(missing_ok=True)
+        raise
+    for partial, dest, rel in partials:
+        if dest.exists():
+            if keep:
+                b = backup_dir / rel
+                b.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(dest), str(b))
+            else:
+                dest.unlink()
+        os.replace(partial, dest)
+        log('Installed ' + str(rel))
 
 
 def _install_folder(game, result, folder, backup_dir, keep, progress, cancel, log):

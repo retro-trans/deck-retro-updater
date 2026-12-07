@@ -4,9 +4,9 @@
 # matching retro-trans-tools release after checking its published SHA-256.
 set -euo pipefail
 HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
-TOOLS_TAG="v0.5.24"
-ARCHIVE="Retro-Trans-Linux-x86_64-0.5.24.tar.gz"
-ARCHIVE_SHA256="4fc7fe4d20da7b3a6365a2acb65eafb86ca83d096b578a69b86a9b3881a9ae96"
+TOOLS_TAG="v0.5.28"
+ARCHIVE="Retro-Trans-Linux-x86_64-0.5.28.tar.gz"
+ARCHIVE_SHA256="7d92767242bf2df013baae28eaad027f86d5f02642874a00a18bb842fec58a20"
 URL="https://github.com/retro-trans/retro-trans-tools/releases/download/$TOOLS_TAG/$ARCHIVE"
 
 cd "$HERE"
